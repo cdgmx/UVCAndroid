@@ -48,6 +48,7 @@ public class CameraHelper implements ICameraHelper {
     private CameraPreviewConfig mCameraPreviewConfig = new CameraPreviewConfig();
     private ImageCaptureConfig mImageCaptureConfig = new ImageCaptureConfig();
     private VideoCaptureConfig mVideoCaptureConfig = new VideoCaptureConfig();
+    private CameraControlConfig mCameraControlConfig = new CameraControlConfig();
 
     public CameraHelper() {
         if (DEBUG) Log.d(TAG, "Constructor:");
@@ -556,6 +557,39 @@ public class CameraHelper implements ICameraHelper {
         });
     }
 
+    @Override
+    public CameraCharacteristics getCameraCharacteristics() {
+        if (DEBUG) Log.d(TAG, "getCameraCharacteristics:");
+        if (mService != null && mUsbDevice != null) {
+            try {
+                return mService.getCameraCharacteristics(mUsbDevice);
+            } catch (final Exception e) {
+                if (DEBUG) Log.e(TAG, "getCameraCharacteristics:", e);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public CameraControlConfig getCameraControlConfig() {
+        return mCameraControlConfig;
+    }
+
+    @Override
+    public void setCameraControlConfig(CameraControlConfig config) {
+        if (DEBUG) Log.d(TAG, "setCameraControlConfig:");
+        mCameraControlConfig = config;
+        mAsyncHandler.post(() -> {
+            if (mService != null && mUsbDevice != null) {
+                try {
+                    mService.setCameraControlConfig(mUsbDevice, config);
+                } catch (final Exception e) {
+                    if (DEBUG) Log.e(TAG, "setCameraControlConfig:", e);
+                }
+            }
+        });
+    }
+
     public void registerCallback() {
         if (DEBUG) Log.d(TAG, "registerCallback:");
         if (mService != null) {
@@ -631,6 +665,13 @@ public class CameraHelper implements ICameraHelper {
         public void onCancel(UsbDevice device) {
             if (DEBUG) Log.d(TAG, "onCancel:");
             mMainHandler.post(() -> mCallback.onCancel(device));
+        }
+
+        @Override
+        public void onCameraCharacteristicsAvailable(UsbDevice device,
+                CameraCharacteristics characteristics) {
+            if (DEBUG) Log.d(TAG, "onCameraCharacteristicsAvailable:");
+            mMainHandler.post(() -> mCallback.onCameraCharacteristicsAvailable(device, characteristics));
         }
 
         @Override

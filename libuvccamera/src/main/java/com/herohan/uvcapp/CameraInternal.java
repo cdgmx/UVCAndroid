@@ -51,6 +51,7 @@ final class CameraInternal implements ICameraInternal {
 
     private IImageCapture mImageCapture;
     private VideoCapture mVideoCapture;
+    private CameraControlConfig mCameraControlConfig = new CameraControlConfig();
 
     public CameraInternal(final Context context, final UsbControlBlock ctrlBlock, final int vid, final int pid) {
         if (DEBUG) Log.d(TAG, "Constructor:");
@@ -431,6 +432,29 @@ final class CameraInternal implements ICameraInternal {
         }
     }
 
+    @Override
+    public CameraCharacteristics getCameraCharacteristics() {
+        if (mUVCCamera != null) {
+            UVCControl control = mUVCCamera.getControl();
+            if (control != null) {
+                return CameraCharacteristics.from(control);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public CameraControlConfig getCameraControlConfig() {
+        return mCameraControlConfig;
+    }
+
+    @Override
+    public void setCameraControlConfig(CameraControlConfig config) {
+        if (DEBUG) Log.d(TAG, "setCameraControlConfig:");
+        mCameraControlConfig = config;
+        applyCameraControlConfig(config);
+    }
+
     private void releaseResource() {
         if (DEBUG) Log.d(TAG, "releaseResource: " + this);
         synchronized (CameraInternal.class) {
@@ -440,6 +464,46 @@ final class CameraInternal implements ICameraInternal {
                 mRendererHolder.release();
                 mRendererHolder = null;
             }
+        }
+    }
+
+    //********************************************************************************
+    /**
+     * Applies each explicitly-set field of {@code config} to the connected UVC device.
+     * Fields that have not been set are ignored so that only the intended controls change.
+     */
+    private void applyCameraControlConfig(CameraControlConfig config) {
+        if (config == null || mUVCCamera == null) return;
+        UVCControl control = mUVCCamera.getControl();
+        if (control == null) return;
+
+        // Zoom
+        if (config.hasZoom() && control.isZoomAbsoluteEnable()) {
+            control.setZoomAbsolute(config.getZoom());
+        }
+
+        // Focus – auto must be set before manual distance to avoid conflicts
+        if (config.hasFocusAuto() && control.isFocusAutoEnable()) {
+            control.setFocusAuto(config.isFocusAuto());
+        }
+        if (config.hasFocusDistance() && control.isFocusAbsoluteEnable()) {
+            control.setFocusAbsolute(config.getFocusDistance());
+        }
+
+        // Exposure – mode first, then manual time
+        if (config.hasExposureMode() && control.isAutoExposureModeEnable()) {
+            control.setAutoExposureMode(config.getExposureMode());
+        }
+        if (config.hasExposureTime() && control.isExposureTimeAbsoluteEnable()) {
+            control.setExposureTimeAbsolute(config.getExposureTime());
+        }
+
+        // White balance – auto first, then manual temperature
+        if (config.hasWhiteBalanceAuto() && control.isWhiteBalanceAutoEnable()) {
+            control.setWhiteBalanceAuto(config.isWhiteBalanceAuto());
+        }
+        if (config.hasWhiteBalanceTemperature() && control.isWhiteBalanceEnable()) {
+            control.setWhiteBalance(config.getWhiteBalanceTemperature());
         }
     }
 

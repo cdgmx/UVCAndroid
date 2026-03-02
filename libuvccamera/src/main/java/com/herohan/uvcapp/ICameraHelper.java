@@ -111,6 +111,35 @@ public interface ICameraHelper {
      */
     void setVideoCaptureConfig(VideoCaptureConfig config);
 
+    /**
+     * Returns a snapshot of the camera's static capabilities (supported controls and their
+     * valid ranges) for the currently selected device.
+     *
+     * <p>Returns {@code null} if the camera has not been opened yet. The same information
+     * is also delivered asynchronously via
+     * {@link StateCallback#onCameraCharacteristicsAvailable(android.hardware.usb.UsbDevice,
+     * CameraCharacteristics)}.
+     */
+    CameraCharacteristics getCameraCharacteristics();
+
+    /**
+     * Returns the current Camera2-like control configuration.
+     * If modifications are made to the returned config, they must be passed to
+     * {@link #setCameraControlConfig(CameraControlConfig)} to take effect.
+     */
+    CameraControlConfig getCameraControlConfig();
+
+    /**
+     * Applies a {@link CameraControlConfig} to the camera.
+     *
+     * <p>Only properties that have been explicitly set on the config object will be
+     * forwarded to the device; un-set properties are left unchanged. Zoom, focus,
+     * exposure, and white balance can all be controlled through this single call.
+     *
+     * @param config The control settings to apply.
+     */
+    void setCameraControlConfig(CameraControlConfig config);
+
     interface StateCallback {
         void onAttach(UsbDevice device);
 
@@ -125,6 +154,23 @@ public interface ICameraHelper {
         void onDetach(UsbDevice device);
 
         void onCancel(UsbDevice device);
+
+        /**
+         * Called after the camera opens and its capability descriptor has been read.
+         *
+         * <p>Use the provided {@link CameraCharacteristics} to determine which controls
+         * (zoom, focus, exposure, white balance, etc.) are supported by this device and
+         * their valid value ranges before building a {@link CameraControlConfig}.
+         *
+         * <p>This callback is invoked on the main thread, immediately after
+         * {@link #onCameraOpen(UsbDevice)}.
+         *
+         * @param device          The USB device that was opened.
+         * @param characteristics The static capabilities of the opened camera.
+         */
+        default void onCameraCharacteristicsAvailable(UsbDevice device,
+                CameraCharacteristics characteristics) {
+        }
 
         default void onError(UsbDevice device, CameraException e) {
             // show tip according to error

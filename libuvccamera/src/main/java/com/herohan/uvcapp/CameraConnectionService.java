@@ -491,6 +491,38 @@ class CameraConnectionService {
         }
 
         @Override
+        public CameraCharacteristics getCameraCharacteristics(UsbDevice device) {
+            if (DEBUG) Log.d(TAG, LOG_PREFIX + "getCameraCharacteristics:");
+            final CameraInternal cameraInternal = getCamera(device, false);
+            if (cameraInternal != null) {
+                return cameraInternal.getCameraCharacteristics();
+            }
+            return null;
+        }
+
+        @Override
+        public CameraControlConfig getCameraControlConfig(UsbDevice device) {
+            if (DEBUG) Log.d(TAG, LOG_PREFIX + "getCameraControlConfig:");
+            final CameraInternal cameraInternal = getCamera(device, false);
+            if (cameraInternal != null) {
+                return cameraInternal.getCameraControlConfig();
+            }
+            return null;
+        }
+
+        @Override
+        public void setCameraControlConfig(UsbDevice device, CameraControlConfig config) {
+            if (DEBUG) Log.d(TAG, LOG_PREFIX + "setCameraControlConfig:");
+            String cameraKey = getCameraKey(device);
+            synchronized (mConnectionSync) {
+                final CameraInternal cameraInternal = mCameras.get(cameraKey);
+                if (cameraInternal != null) {
+                    cameraInternal.setCameraControlConfig(config);
+                }
+            }
+        }
+
+        @Override
         public void release() {
             if (mUSBMonitor != null) {
                 mUSBMonitor.destroy();
@@ -537,6 +569,17 @@ class CameraConnectionService {
                             if (callback != null) {
                                 try {
                                     callback.onCameraOpen(device);
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
+                                // Deliver capability snapshot immediately after open
+                                try {
+                                    CameraCharacteristics characteristics =
+                                            getCameraCharacteristics(device);
+                                    if (characteristics != null) {
+                                        callback.onCameraCharacteristicsAvailable(
+                                                device, characteristics);
+                                    }
                                 } catch (Exception e) {
                                     e.printStackTrace();
                                 }
