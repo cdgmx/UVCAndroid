@@ -66,6 +66,12 @@ interface ICameraInternal {
 
     void setVideoCaptureConfig(VideoCaptureConfig config);
 
+    CameraCharacteristics getCameraCharacteristics();
+
+    CameraControlConfig getCameraControlConfig();
+
+    void setCameraControlConfig(CameraControlConfig config);
+
     interface StateCallback {
         void onCameraOpen();
 

@@ -79,5 +79,11 @@ interface ICameraConnection {
 
     void setVideoCaptureConfig(UsbDevice device, VideoCaptureConfig config);
 
+    CameraCharacteristics getCameraCharacteristics(UsbDevice device);
+
+    CameraControlConfig getCameraControlConfig(UsbDevice device);
+
+    void setCameraControlConfig(UsbDevice device, CameraControlConfig config);
+
     void release();
 }
